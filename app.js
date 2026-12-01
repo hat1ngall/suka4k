@@ -8,6 +8,7 @@ import { randomUUID, createHash, timingSafeEqual } from 'node:crypto';
 import {priceLists} from './public/assets/price-list.js';
 import {catalog} from './public/assets/catalog-data.js';
 import {buildPricedCatalog} from './public/assets/catalog-priced.js';
+import {applyPathPrices} from './public/assets/item-prices.js';
 const CATALOG_PRODUCTS = Object.freeze(['Fortnite','Valorant','PUBG Mobile','Xbox','PlayStation Store','Marvel Rivals','Roblox','Apple','Standoff 2','Minecraft','Google Play','Riot Games','Amazon','Netflix','Apex Legends','Electronic Arts','Battle.net','Steam Gifts','ExitLag','Telegram Stars','Nintendo','ChatGPT / OpenAI','Spotify','Free Fire','Steam','Honkai: Star Rail','Arena Breakout','GearUP Booster PC','Rockstar Games','Razer Gold','Rewarble','Eneba','League of Legends']);
 const COOKIE = 'voreq_session';
 const MAX_AGE = 30 * 24 * 60 * 60 * 1000;
@@ -219,6 +220,17 @@ export function createApp(pool, { production = process.env.NODE_ENV === 'product
   }));
   const knownPriceItem = (product, row) => Object.values(priceLists[product] || {}).some(entries => entries.some(entry => String(entry.sourceRow) === String(row)));
   app.get('/api/catalog/item-prices', wrap(async (req,res)=>{const result=await pool.query('SELECT product_name, source_row, price_rub FROM catalog_item_prices');const paths=await pool.query('SELECT product_name, item_path, price_rub FROM catalog_path_prices');res.json({prices:result.rows,paths:paths.rows});}));
+  app.get('/api/catalog/trees', wrap(async (req,res)=>{
+    const [items,paths] = await Promise.all([
+      pool.query('SELECT product_name, source_row, price_rub FROM catalog_item_prices'),
+      pool.query('SELECT product_name, item_path, price_rub FROM catalog_path_prices')
+    ]);
+    const lists=structuredClone(priceLists);
+    for(const row of items.rows){const item=Object.values(lists[row.product_name]||{}).flat().find(x=>x.sourceRow===row.source_row);if(item)item.priceRub=Number(row.price_rub);}
+    const trees={};
+    for(const product of CATALOG_PRODUCTS){trees[product]=buildPricedCatalog(product,catalog[product],lists);applyPathPrices(trees[product],product,paths.rows);}
+    res.json({trees,lists});
+  }));
   app.post('/api/admin/item-prices', requireAdmin, wrap(async (req,res)=>{const {product,sourceRow,price}=req.body||{};const numeric=Number(price);if(typeof product!=='string'||!Number.isSafeInteger(Number(sourceRow))||!knownPriceItem(product,sourceRow)||price===null||price===''||!Number.isFinite(numeric)||numeric<0||numeric>9999999999.99||Math.abs(Math.round(numeric*100)-numeric*100)>1e-6)return res.status(400).json({error:'Укажите существующий товар и корректную цену.'});await pool.query('INSERT INTO catalog_item_prices (product_name, source_row, price_rub) VALUES ($1,$2,$3) ON CONFLICT (product_name,source_row) DO UPDATE SET price_rub=EXCLUDED.price_rub, updated_at=NOW()', [product,Number(sourceRow),numeric.toFixed(2)]);res.json({ok:true});}));
   app.post('/api/admin/path-prices', requireAdmin, wrap(async (req,res)=>{const {product,path,price}=req.body||{};const numeric=Number(price);if(typeof product!=='string'||!CATALOG_PRODUCTS.includes(product)||!Array.isArray(path)||!path.length||path.length>10||path.some(x=>typeof x!=='string'||x.length>200)||price===null||price===''||!Number.isFinite(numeric)||numeric<0||numeric>9999999999.99||Math.abs(Math.round(numeric*100)-numeric*100)>1e-6)return res.status(400).json({error:'Укажите существующий товар и корректную цену.'});let node=buildPricedCatalog(product,catalog[product],priceLists);for(const label of path)node=node?.children?.find(child=>child.label===label);if(!node||node.pending||node.children||node.sourceRow)return res.status(400).json({error:'Товар не найден.'});await pool.query('INSERT INTO catalog_path_prices (product_name,item_path,price_rub) VALUES ($1,$2,$3) ON CONFLICT (product_name,item_path) DO UPDATE SET price_rub=EXCLUDED.price_rub, updated_at=NOW()', [product,JSON.stringify(path),numeric.toFixed(2)]);res.json({ok:true});}));
   app.post('/api/promo/check', promoLimiter, wrap(async (req, res) => {
