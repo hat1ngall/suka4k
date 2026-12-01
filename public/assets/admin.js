@@ -1,4 +1,4 @@
-import {priceLists} from './price-list.js?v=8';
+import {priceLists} from './price-list.js?v=9';
 import {displayProductName} from './catalog-product.js?v=3';
 import {applyItemPrices,applyPathPrices} from './item-prices.js?v=2';
 import {catalog,allProducts} from './catalog-data.js?v=8';

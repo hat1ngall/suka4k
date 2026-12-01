@@ -15,15 +15,15 @@ test('workbook prices remain attached to the correct products and regions', () =
 });
 
 test('the import updates existing admin item prices once, preserving later edits', async () => {
-  let applied = false;
+  const applied = new Set();
   const calls = [];
   const client = {
     async query(sql, args) {
       calls.push({sql, args});
       if (sql.startsWith('INSERT INTO app_data_migrations')) {
-        if (applied) return {rows: []};
-        applied = true;
-        return {rows: [{name: 'workbook-sale-prices-2026-11-22'}]};
+        if (applied.has(args[0])) return {rows: []};
+        applied.add(args[0]);
+        return {rows: [{name: args[0]}]};
       }
       return {rows: []};
     },
@@ -33,8 +33,11 @@ test('the import updates existing admin item prices once, preserving later edits
   await applyWorkbookPriceMigration(pool);
   await applyWorkbookPriceMigration(pool);
   const updates = calls.filter(call => call.sql.includes('UPDATE catalog_item_prices'));
-  assert.equal(updates.length, 1);
+  assert.equal(updates.length, 2);
   const rows = JSON.parse(updates[0].args[0]);
   assert.ok(rows.some(row => row.product_name === 'Valorant' && row.source_row === 11 && row.price_rub === 279));
   assert.ok(!rows.some(row => row.product_name === 'Fortnite' && row.source_row === 2));
+  const additional = JSON.parse(updates[1].args[0]);
+  assert.equal(additional.length, 23);
+  assert.ok(additional.some(row => row.product_name === 'Fortnite' && row.source_row === 3 && row.price_rub === 1279));
 });
