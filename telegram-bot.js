@@ -1,4 +1,5 @@
 import {ChatShop} from './telegram-shop.js';
+import {showChatScreen} from './telegram-chat.js';
 import {readFile,mkdir,writeFile,rename} from 'node:fs/promises';
 import {resolve,dirname} from 'node:path';
 import {ProxyAgent,setGlobalDispatcher} from 'undici';
@@ -28,10 +29,10 @@ for(;;){try{
  for(const update of updates){const cb=update.callback_query,m=cb?.message||update.message;
   if(m?.chat?.type==='private'&&(!cb||cb.from.id===m.chat.id)){
    if(cb)await telegram('answerCallbackQuery',{callback_query_id:cb.id}).catch(()=>{});
-   const sensitive=shop.isSensitive(m.chat.id);
-   try{const replies=await shop.handle(m.chat.id,cb?{action:cb.data}:{text:m.text||''});for(const reply of replies)await telegram('sendMessage',{chat_id:m.chat.id,...reply});}
-   catch{await telegram('sendMessage',{chat_id:m.chat.id,text:'Не удалось выполнить действие. Попробуй /start.'}).catch(()=>{});}
-   finally{if(sensitive&&!cb)await telegram('deleteMessage',{chat_id:m.chat.id,message_id:m.message_id}).catch(()=>{});}
+   // Remove incoming commands and form input, including passwords, immediately.
+   if(!cb)await telegram('deleteMessage',{chat_id:m.chat.id,message_id:m.message_id}).catch(()=>{});
+   try{const replies=await shop.handle(m.chat.id,cb?{action:cb.data}:{text:m.text||''});await showChatScreen(telegram,state,m,cb,replies);}
+   catch{await showChatScreen(telegram,state,m,cb,[{text:'Не удалось выполнить действие. Попробуй /start.'}]).catch(()=>{});}
   }
   state.offset=update.update_id+1;await save();
  }
