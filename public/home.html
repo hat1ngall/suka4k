@@ -216,5 +216,5 @@ authForm.addEventListener('submit',async event=>{event.preventDefault();authErro
 logoutButton.addEventListener('click',async()=>{accountError.textContent='';authRevision++;logoutButton.disabled=true;logoutButton.textContent='Подождите…';try{await authRequest('logout',{method:'POST'});showAccount(null);authDialog.close()}catch(error){accountError.textContent=error.message}finally{logoutButton.disabled=false;logoutButton.textContent='Выйти из аккаунта'}});
 const openAccountOnLoad=new URLSearchParams(location.search).get('account')==='1';
 const initialAuthRevision=authRevision;authRequest('me').then(data=>{if(authRevision===initialAuthRevision)showAccount(data.user)}).catch(()=>{if(authRevision===initialAuthRevision)showAccount(null)}).finally(()=>{if(openAccountOnLoad&&!authDialog.open)accountButton.click()});
-</script><script type="module" src="/assets/auto-topup-form.js?v=12"></script></body></html>
+</script><script type="module" src="/assets/auto-topup-form.js?v=13"></script></body></html>
 

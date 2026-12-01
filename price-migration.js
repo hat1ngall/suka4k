@@ -18,9 +18,11 @@ export async function applyWorkbookPriceMigration(pool) {
     await client.query('BEGIN');
     await client.query('CREATE TABLE IF NOT EXISTS app_data_migrations (name TEXT PRIMARY KEY, applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW())');
     const additionalRows = new Set([3,4,5,7,8,9,918,919,920,924,925,926,927,928,929,930,931,932,964,965,966,967,968]);
+    const confirmedRows = new Set([345,351,352,632,633,634,635,636,637,638,639]);
     const migrations = [
       ['workbook-sale-prices-2026-11-22', updates],
-      ['workbook-sale-prices-additional-2026-12-01', updates.filter(row => additionalRows.has(row.source_row))]
+      ['workbook-sale-prices-additional-2026-12-01', updates.filter(row => additionalRows.has(row.source_row))],
+      ['workbook-sale-prices-confirmed-2026-12-01', updates.filter(row => confirmedRows.has(row.source_row))]
     ];
     for (const [name, rows] of migrations) {
       const marker = await client.query('INSERT INTO app_data_migrations (name) VALUES ($1) ON CONFLICT DO NOTHING RETURNING name', [name]);
