@@ -14,9 +14,18 @@ const file=resolve(process.env.TELEGRAM_STATE_FILE||'.bot-state/carts.json');
 let state={offset:0,carts:{}};
 try{state=JSON.parse(await readFile(file,'utf8'));}catch(e){if(e.code!=='ENOENT')throw Error('Cannot read bot state');}
 async function save(){await mkdir(dirname(file),{recursive:true});await writeFile(file+'.tmp',JSON.stringify(state),{mode:0o600});await rename(file+'.tmp',file);}
+const photoIds=new Map();
 async function telegram(method,body){
- const response=await fetch(`https://api.telegram.org/bot${token}/${method}`,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(40000)});
- const result=await response.json();if(!response.ok||!result.ok)throw Error(`Telegram ${method}: HTTP ${response.status}, code ${result.error_code||'unknown'}`);return result.result;
+ const originalPhoto=method==='sendPhoto'?body.photo:null;
+ let request;
+ if(originalPhoto&&!photoIds.has(originalPhoto)){
+  const form=new FormData();
+  for(const [key,value] of Object.entries(body))if(key!=='photo'&&value!==undefined)form.append(key,typeof value==='object'?JSON.stringify(value):String(value));
+  form.append('photo',new Blob([await readFile(originalPhoto)],{type:'image/jpeg'}),'category.jpg');
+  request={body:form};
+ }else request={headers:{'content-type':'application/json'},body:JSON.stringify(originalPhoto?{...body,photo:photoIds.get(originalPhoto)}:body)};
+ const response=await fetch(`https://api.telegram.org/bot${token}/${method}`,{method:'POST',...request,signal:AbortSignal.timeout(40000)});
+ const result=await response.json();if(!response.ok||!result.ok)throw Error(`Telegram ${method}: HTTP ${response.status}, code ${result.error_code||'unknown'}`);if(originalPhoto&&result.result?.photo?.length)photoIds.set(originalPhoto,result.result.photo.at(-1).file_id);return result.result;
 }
 const shop=new ChatShop({baseUrl:process.env.TELEGRAM_SITE_URL||process.env.TELEGRAM_MINI_APP_URL||'https://suka4k-ik4i.onrender.com',carts:state.carts,save});
 await telegram('setMyCommands',{commands:[{command:'start',description:'Главное меню'},{command:'catalog',description:'Каталог'},{command:'cart',description:'Корзина'},{command:'account',description:'Аккаунт'},{command:'help',description:'Помощь'}]});

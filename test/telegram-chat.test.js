@@ -24,3 +24,17 @@ test('a failed replacement keeps the previous screen and tolerates expired messa
   await showChatScreen(async method=>{if(method==='deleteMessage')throw Error('too old');return {message_id:20};},state,{chat:{id:1}},null,[{text:'Каталог'}]);
   assert.deepEqual(state.screens[1],[20]);
 });
+test('category photos carry navigation buttons and fall back to text on upload failure', async () => {
+  const calls=[];
+  const state={screens:{'1':[9]}};
+  const message={chat:{id:1},message_id:9};
+  const reply={text:'Fortnite',photo:'/category.jpg',reply_markup:{inline_keyboard:[[{text:'Украина',callback_data:'nav'}]]}};
+  await showChatScreen(async(method,body)=>{calls.push({method,body});return {message_id:10};},state,message,{data:'nav'},[reply]);
+  assert.equal(calls[0].method,'sendPhoto');
+  assert.equal(calls[0].body.caption,'Fortnite');
+  assert.deepEqual(calls[0].body.reply_markup,reply.reply_markup);
+  calls.length=0;
+  await showChatScreen(async(method,body)=>{calls.push({method,body});if(method==='sendPhoto')throw Error('upload');return {message_id:11};},state,message,null,[reply]);
+  assert.equal(calls[1].method,'sendMessage');
+  assert.equal(calls[1].body.photo,undefined);
+});

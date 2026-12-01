@@ -8,7 +8,15 @@ export async function showChatScreen(telegram, state, message, callback, replies
   const sent = [];
   try {
     for (const reply of replies) {
-      const result = await telegram('sendMessage', {chat_id: chatId, ...reply});
+      let result;
+      if (reply.photo) {
+        try {
+          result = await telegram('sendPhoto', {chat_id: chatId, photo: reply.photo, caption: reply.text.slice(0,1024), reply_markup: reply.reply_markup});
+        } catch {
+          const {photo, ...textReply} = reply;
+          result = await telegram('sendMessage', {chat_id: chatId, ...textReply});
+        }
+      } else result = await telegram('sendMessage', {chat_id: chatId, ...reply});
       sent.push(result.message_id);
     }
   } catch (error) {
