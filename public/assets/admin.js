@@ -1,7 +1,7 @@
-import {priceLists} from './price-list.js?v=10';
+import {priceLists} from './price-list.js?v=11';
 import {displayProductName} from './catalog-product.js?v=3';
 import {applyItemPrices,applyPathPrices} from './item-prices.js?v=2';
-import {catalog,allProducts} from './catalog-data.js?v=8';
+import {catalog,allProducts} from './catalog-data.js?v=9';
 import {buildPricedCatalog} from './catalog-priced.js?v=6';
 'use strict';
 const $=s=>document.querySelector(s), loginPanel=$('#login-panel'),adminPanel=$('#admin-panel'),message=$('#global-message');

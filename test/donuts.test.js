@@ -10,6 +10,8 @@ test('all 14 bonus variants use their regular price minus one and follow overrid
   const products = buildDonutProducts(priceLists);
   assert.equal(products.length, 14);
   assert.equal(products.find(p => p.sourceRow === 2).bonusAmount, 498);
+  assert.equal(products.find(p => p.sourceRow === 2).productName, '1000 В-баксов');
+  assert.equal(products.find(p => p.sourceRow === 6).productName, '1000 В-баксов');
   assert.equal(products.find(p => p.sourceRow === 691).bonusAmount, 428);
   for (const p of products) {
     const original = Object.values(priceLists[p.platform]).flat().find(x => x.sourceRow === p.sourceRow);

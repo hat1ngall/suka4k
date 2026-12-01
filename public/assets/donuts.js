@@ -1,7 +1,7 @@
 import {createProductArt} from './product-art.js?v=2';
 import {addToCart} from './secondary-header.js?v=1';
-import {priceLists} from './price-list.js?v=10';
-import {buildDonutProducts} from './donuts-data.js?v=2';
+import {priceLists} from './price-list.js?v=11';
+import {buildDonutProducts} from './donuts-data.js?v=3';
 
 const list = document.querySelector('#donut-products');
 try {

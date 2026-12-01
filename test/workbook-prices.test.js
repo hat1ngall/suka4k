@@ -10,8 +10,8 @@ test('workbook prices remain attached to the correct products and regions', () =
   assert.equal(price('Apple', 'Россия', 'apple россия 1000'), 1449);
   assert.equal(price('PlayStation Store', 'Польша', 'ps 50 PLN польша'), 1379);
   assert.equal(price('Apex Legends', 'PC', 'apex legends pc 1000'), 1349);
-  // No matching 800 V-Bucks variant appeared in the new workbook.
-  assert.equal(price('Fortnite', 'Турция', 'VB 800 турция'), 499);
+  assert.equal(price('Fortnite', 'Турция', 'VB 1000 турция'), 499);
+  assert.equal(price('Fortnite', 'Украина', 'VB 1000 украина'), 599);
 });
 
 test('the import updates existing admin item prices once, preserving later edits', async () => {
@@ -33,10 +33,10 @@ test('the import updates existing admin item prices once, preserving later edits
   await applyWorkbookPriceMigration(pool);
   await applyWorkbookPriceMigration(pool);
   const updates = calls.filter(call => call.sql.includes('UPDATE catalog_item_prices'));
-  assert.equal(updates.length, 3);
+  assert.equal(updates.length, 4);
   const rows = JSON.parse(updates[0].args[0]);
   assert.ok(rows.some(row => row.product_name === 'Valorant' && row.source_row === 11 && row.price_rub === 279));
-  assert.ok(!rows.some(row => row.product_name === 'Fortnite' && row.source_row === 2));
+  assert.ok(rows.some(row => row.product_name === 'Fortnite' && row.source_row === 2 && row.price_rub === 499));
   const additional = JSON.parse(updates[1].args[0]);
   assert.equal(additional.length, 23);
   assert.ok(additional.some(row => row.product_name === 'Fortnite' && row.source_row === 3 && row.price_rub === 1279));
@@ -44,4 +44,6 @@ test('the import updates existing admin item prices once, preserving later edits
   assert.equal(confirmed.length, 11);
   assert.ok(confirmed.some(row => row.product_name === 'PlayStation Store' && row.source_row === 345 && row.price_rub === 1989));
   assert.ok(confirmed.some(row => row.product_name === 'Google Play' && row.source_row === 632 && row.price_rub === 1769));
+  const fortnite = JSON.parse(updates[3].args[0]);
+  assert.deepEqual(fortnite.map(row => [row.source_row, row.price_rub]), [[2,499],[6,599]]);
 });

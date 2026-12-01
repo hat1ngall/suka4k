@@ -13,6 +13,8 @@ test('prices appear in existing paths, with all spreadsheet entries accessible',
   assert.equal(get(root,'Товары и цены'),undefined,name);
  }
  assert.equal(get(priced('Valorant'),'Россия','240 VP').priceRub,279);
+ assert.equal(get(priced('Fortnite'),'Украина','1000 В-баксов').priceRub,599);
+ assert.equal(get(priced('Fortnite'),'Украина','800 В-баксов'),undefined);
  assert.equal(get(priced('Fortnite'),'Украина','2400 В-баксов').priceRub,1599);
  assert.equal(get(priced('PUBG Mobile'),'PUBG Mobile','Global','Коды','60 UC').priceRub,99);
  assert.equal(get(priced('PUBG Mobile'),'PUBG Mobile','Global','Автопополнение','325 UC').priceRub,499);
