@@ -1,0 +1,40 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {priceLists} from '../public/assets/price-list.js';
+import {applyWorkbookPriceMigration} from '../price-migration.js';
+
+test('workbook prices remain attached to the correct products and regions', () => {
+  const price = (product, group, label) => priceLists[product][group].find(item => item.label === label)?.priceRub;
+  assert.equal(price('Valorant', 'Россия', 'VP 240 россия'), 279);
+  assert.equal(price('Valorant', 'Украина', 'VP 240 украина'), 279);
+  assert.equal(price('Apple', 'Россия', 'apple россия 1000'), 1449);
+  assert.equal(price('PlayStation Store', 'Польша', 'ps 50 PLN польша'), 1379);
+  assert.equal(price('Apex Legends', 'PC', 'apex legends pc 1000'), 1349);
+  // No matching 800 V-Bucks variant appeared in the new workbook.
+  assert.equal(price('Fortnite', 'Турция', 'VB 800 турция'), 499);
+});
+
+test('the import updates existing admin item prices once, preserving later edits', async () => {
+  let applied = false;
+  const calls = [];
+  const client = {
+    async query(sql, args) {
+      calls.push({sql, args});
+      if (sql.startsWith('INSERT INTO app_data_migrations')) {
+        if (applied) return {rows: []};
+        applied = true;
+        return {rows: [{name: 'workbook-sale-prices-2026-11-22'}]};
+      }
+      return {rows: []};
+    },
+    release() {}
+  };
+  const pool = {connect: async () => client};
+  await applyWorkbookPriceMigration(pool);
+  await applyWorkbookPriceMigration(pool);
+  const updates = calls.filter(call => call.sql.includes('UPDATE catalog_item_prices'));
+  assert.equal(updates.length, 1);
+  const rows = JSON.parse(updates[0].args[0]);
+  assert.ok(rows.some(row => row.product_name === 'Valorant' && row.source_row === 11 && row.price_rub === 279));
+  assert.ok(!rows.some(row => row.product_name === 'Fortnite' && row.source_row === 2));
+});

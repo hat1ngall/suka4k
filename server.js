@@ -1,11 +1,13 @@
 import pg from 'pg';
 import { readFile } from 'node:fs/promises';
 import { createApp } from './app.js';
+import { applyWorkbookPriceMigration } from './price-migration.js';
 if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is required');
 const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });
 pool.on('error', error => console.error('PostgreSQL pool error:', error));
 await pool.query(await readFile(new URL('./schema.sql', import.meta.url), 'utf8'));
 await pool.query(await readFile(new URL('./bonus.sql', import.meta.url), 'utf8'));
+await applyWorkbookPriceMigration(pool);
 const expireBonuses = () => pool.query("SELECT expire_user_bonuses(user_id) FROM (SELECT DISTINCT user_id FROM bonus_lots WHERE remaining > 0 AND expires_at <= NOW() ORDER BY user_id) expired");
 await expireBonuses();
 const bonusCleanup = setInterval(() => expireBonuses().catch(error => console.error('Bonus cleanup failed:', error)), 60 * 60 * 1000);

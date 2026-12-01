@@ -1,5 +1,5 @@
 import {applyItemPrices} from './item-prices.js?v=2';
-import {priceLists} from './price-list.js?v=7';
+import {priceLists} from './price-list.js?v=8';
 import {displayProductName} from './catalog-product.js?v=3';
 import {autoItems} from './auto-topup.js?v=2';
 const form=document.querySelector('#topup'),platform=document.querySelector('#platform'),region=document.querySelector('#region'),amount=document.querySelector('#amount');
